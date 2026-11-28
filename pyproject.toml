@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tp3_transformadores_traductor"
+version = "1.0.0"
+description = "Trabajo Practico 3: Implementacion de Transformadores como Traductores (TUIA - UNAHUR)"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "tensorflow[and-cuda]",
+    "tf-keras",
+    "numpy",
+    "matplotlib",
+    "jupyter",
+    "ipykernel",
+    "tqdm",
+    "pyyaml",
+]

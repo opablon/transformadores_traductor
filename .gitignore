@@ -1,0 +1,40 @@
+# Entornos virtuales de Python
+.venv/
+venv/
+env/
+
+# Archivos compilados y caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Checkpoints de Jupyter Notebook
+.ipynb_checkpoints/
+
+# Conjuntos de datos, modelos entrenados y serializaciones (no incluir en GitHub)
+checkpoints/
+a/*.txt
+a/*.keras
+a/*.pickle
+p/*.txt
+p/*.pkl
+p/checkpoints/
+*.keras
+*.pickle
+*.pkl
+
+# Gráficos generados y archivos locales de presentación
+*.png
+*.pdf
+*.pptx
+presentacion_defensa_tp3.md
+
+# Archivos del sistema operativo e IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
