@@ -1,46 +1,50 @@
-# Implementación de Transformadores como Traductores (Inglés → Español)
+# TP3: Implementación de Transformadores como Traductores (Inglés → Español)
 
-**Materia:** Aprendizaje Automático Avanzado — Tecnicatura Universitaria en Inteligencia Artificial (UNAHUR)
+**Asignatura**: Aprendizaje Automático Avanzado  
+**Carrera**: Tecnicatura Universitaria en Inteligencia Artificial (UNAHUR)  
+**Docente**: Juan Miguel Santos (LIDEC)  
+**Integrantes**: Occhiuzzi, Pablo — Ojeda, Julian  
 
-Este repositorio implementa un modelo secuencia a secuencia (*Codificador–Decodificador*) basado en **Transformadores** en Python con TensorFlow / Keras para traducción automática **Inglés → Español**, partiendo de la implementación base `'a'` suministrada por la cátedra y contrastándola con la implementación `'p'`.
+Este repositorio implementa un modelo secuencia a secuencia (*Codificador–Decodificador*) basado en **Transformadores** en Python con TensorFlow / Keras para traducción automática **Inglés → Español**, partiendo de la implementación base `'a'` suministrada por la cátedra y contrastándola arquitectónicamente con la implementación `'p'`.
 
-## Implementaciones Provistas (`'a'` y `'p'`)
+## Implementaciones Analizadas (`'a'` y `'p'`)
 
-Ambas implementaciones fueron provistas originalmente por la cátedra y se conservan con **intervención mínima** (`p/` permanece intacta y sobre `a/` solo se agregó la guarda `if __name__ == "__main__":` en `a2.py` y el ajuste dinámico del vocabulario con `len(...get_vocabulary())` en `a9.py`–`a11.py`), utilizando la base **`'a'`** para entrenar el traductor:
+Ambas implementaciones provistas por la cátedra se conservan con **intervención mínima** (`p/` permanece intacta y sobre `a/` únicamente se añadió la guarda de ejecución principal y el dimensionamiento dinámico del vocabulario mediante `len(...get_vocabulary())`), utilizando la base **`'a'`** para entrenar el traductor:
 
-- **Implementación base `'a'` ([`a/`](a/), API Funcional de Keras):**
-  - Construye el modelo Codificador–Decodificador con `tf.keras.Model` / `Sequential` (`a6.py`–`a8.py`): `num_layers = 4` bloques, `num_heads = 8`, `key_dim = 128`, `ff_dim = 512`, `seq_len = 20` y `dropout = 0.01`, delegando la atención en la capa nativa `tf.keras.layers.MultiHeadAttention` con propagación automática de `_keras_mask` y `use_causal_mask`.
-  - Preprocesa el texto en Unicode `NFKC` conservando signos de apertura (`¿`, `¡`), tildes y `ñ` como tokens independientes (`a2.py`), adapta `TextVectorization` exclusivamente sobre el `70%` de entrenamiento (`a3a.py`) con dimensionamiento dinámico mediante `len(vectorizer.get_vocabulary())`, y entrena mediante `model.fit()` con `CustomSchedule`, `masked_loss` y `masked_accuracy` (`a9.py`–`a10.py`).
-- **Implementación `'p'` ([`p/`](p/), Subclases POO de Keras desde cero):**
-  - Hereda de `tf.keras.layers.Layer` y `tf.keras.Model` (`p4.py`–`p8.py`), implementando manualmente las ecuaciones matriciales en `AutoAtencion` y `MultiAutoAtencion` (`W_q`, `W_k`, `W_v`, `W_o` y `CambiarDimensionesTensor` sobre $h = 8$, $d = 512$, $d_k = 64$), así como `MascaraRelleno`, `MascaraCausal`, `Normalizacion` y `PMC`.
-  - En `p4.py` define `EmbeddingPosicionales` (entrenable) y `PositionEmbeddingFixedWeights` (inicialización sinusoidal no entrenable utilizada en `Codificador` y `Decodificador`); normaliza a ASCII sin tildes ni puntuación (`p9.py`), construye el vocabulario con `Tokenizer` sobre el `90%` de entrenamiento (`p10.py`) y entrena a bajo nivel con `tf.GradientTape()` (`p11.py`).
+- **Implementación base `'a'` (`a/`, API Funcional de Keras):**
+  - Construye el modelo Codificador–Decodificador con `num_layers = 4` bloques, `num_heads = 8`, `key_dim = 128`, `ff_dim = 512`, `seq_len = 20` y `dropout = 0.01`, delegando la atención multicabezal en `tf.keras.layers.MultiHeadAttention` con propagación automática de máscara de relleno y máscara triangular causal en el decodificador.
+  - Combina representaciones de tokens aprendibles con codificación posicional sinusoidal fija, preprocesa el texto en Unicode `NFKC` conservando signos de apertura (`¿`, `¡`), tildes y `ñ` como tokens independientes, adapta `TextVectorization` exclusivamente sobre el `70%` de entrenamiento para evitar fuga de vocabulario, y entrena con entropía cruzada enmascarada y esquema de calentamiento lineal (*warmup*) seguido de decaimiento proporcional a $1/\sqrt{\text{paso}}$.
+- **Implementación `'p'` (`p/`, Subclases POO de Keras desde cero):**
+  - Implementa explícitamente el producto escalar escalado $\text{softmax}(QK^T / \sqrt{d_k})V$ y las proyecciones multicabezal (`W_q`, `W_k`, `W_v`, `W_o` con $h = 8$, $d = 512$, $d_k = 64$), junto con las máscaras explícitas de relleno y causalidad, conexiones residuales con normalización por capa y subred *feed-forward* posición a posición.
+  - Normaliza el texto a ASCII sin tildes ni signos de puntuación, construye el vocabulario con `Tokenizer` sobre el `90%` de entrenamiento y ejecuta el bucle de optimización a bajo nivel mediante `tf.GradientTape()`.
 
 ---
 
-## Organización del Repositorio
+## 📁 Organización del Repositorio
 
 ```text
-tp_3_proyecto/
+transformadores_traductor/
 ├── README.md                           # Documentación general, instalación y guía de uso
 ├── pyproject.toml                      # Definición del proyecto y dependencias
 ├── .gitignore                          # Exclusión de entornos, datasets, modelos y gráficos
 ├── configuracion.yaml                  # Hiperparámetros centralizados de entrenamiento
-├── entrenar.py                         # Script limpio de entrenamiento apoyado en los módulos de 'a/'
+├── entrenar.py                         # Script CLI de entrenamiento apoyado en la base 'a'
 ├── TP3_Transformadores_Traductor.ipynb # Notebook interactivo de EDA, curvas, evolución e inferencia
-├── a/                                  # Implementación base 'a' provista por la cátedra (a2.py a a11.py)
-└── p/                                  # Implementación 'p' provista por la cátedra (p4.py a p12.py)
+├── a/                                  # Implementación base 'a' provista por la cátedra
+└── p/                                  # Implementación 'p' provista por la cátedra
 ```
 
-*(Nota: los archivos bi-texto del corpus `a/spa-completo.txt` y los modelos entrenados `checkpoints/*.keras` están excluidos del control de versiones mediante `.gitignore`).*
+> **Nota**: Los archivos bi-texto del corpus (`a/spa-completo.txt`) y los modelos entrenados (`checkpoints/*.keras`) están excluidos del control de versiones mediante `.gitignore` debido a su tamaño. El notebook de análisis consume los artefactos generados en `checkpoints/` al ejecutar `entrenar.py`.
 
 ---
 
-## Instalación y Preparación del Entorno
+## ⚙️ Instalación y Preparación del Entorno
 
 Requisitos: **Python 3.10 a 3.12**. Si el equipo dispone de GPU NVIDIA compatible con CUDA, TensorFlow la detectará automáticamente.
 
 ```bash
-cd tp_3_proyecto
+git clone https://github.com/opablon/transformadores_traductor.git
+cd transformadores_traductor
 
 # 1. Crear y activar entorno virtual
 python3 -m venv .venv

@@ -1,30 +1,30 @@
-# Configuración del Transformador Traductor Inglés -> Español (Implementación 'a')
+# Configuración del Transformador Traductor Inglés -> Español (Implementación base 'a')
 
-# Conjunto de datos y partición original (a2.py, a3a.py: 70% train, 15% val, 15% test)
+# Conjunto de datos y partición reproducible (70% entrenamiento, 15% validación, 15% prueba)
 ruta_corpus: a/spa-completo.txt
 proporcion_val: 0.15
 proporcion_test: 0.15
 semilla_aleatoria: 42
 
-# Vocabulario y longitud de secuencia (a3a.py)
-# 0 o null -> max_tokens=None (vocabulario completo de entrenamiento medido con len())
+# Vocabulario y longitud máxima de secuencia
+# 0 o null -> max_tokens=None (vocabulario completo de entrenamiento dimensionado dinámicamente con len())
 max_vocab_en: 0
 max_vocab_es: 0
 seq_len: 20
 
-# Arquitectura por defecto (a8.py, a10.py)
+# Hiperparámetros arquitectónicos del Transformador Codificador-Decodificador
 num_layers: 4
 num_heads: 8
 key_dim: 128
 ff_dim: 512
 dropout: 0.01
 
-# Entrenamiento y optimizador (a3b.py, a9.py, a10.py)
+# Entrenamiento y esquema de calentamiento lineal de la tasa de aprendizaje (warmup)
 batch_size: 64
 epocas: 80
 warmup_steps: 4000
 
-# Respaldos y seguimiento sobre validación independiente (Punto 7)
+# Respaldos periódicos y seguimiento sobre el conjunto independiente de validación
 directorio_salida: checkpoints
 frecuencia_checkpoint: 5
 cantidad_ejemplos_validacion: 10

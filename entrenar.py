@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Entrenamiento del Transformador Traductor Inglés -> Español (TP3).
-Aprovecha directamente la implementación base 'a' provista por la cátedra (carpeta a/),
+Aprovecha directamente la implementación base 'a' provista por la cátedra,
 incorporando la medición dinámica del vocabulario con len() y el guardado periódico
-de modelos y resultados sobre el conjunto de validación (Punto 7).
+de modelos y resultados sobre el conjunto independiente de validación.
 """
 
 import argparse
@@ -55,7 +55,7 @@ from a9 import CustomSchedule, masked_accuracy, masked_loss
 
 
 def preparar_datos(config: dict, dir_salida: Path, reiniciar: bool = False) -> dict:
-    """Ejecuta la normalización (a2.py), partición 70/15/15 y TextVectorization (a3a.py)."""
+    """Ejecuta la normalización Unicode NFKC, partición reproducible 70/15/15 y adaptación del vocabulario sobre entrenamiento."""
     ruta_vec = dir_salida / "vectorize.pickle"
     if not reiniciar and config.get("reanudar_entrenamiento", True) and ruta_vec.exists():
         print(f"[Datos] Reutilizando partición y vocabulario desde {ruta_vec}")
@@ -100,7 +100,7 @@ def preparar_datos(config: dict, dir_salida: Path, reiniciar: bool = False) -> d
 
 
 def crear_datasets(train_pairs, val_pairs, eng_vectorizer, fra_vectorizer, batch_size: int):
-    """Lógica de format_dataset y make_dataset de a3b.py."""
+    """Construye los lotes vectorizados con desplazamiento causal de un token en el decodificador (teacher forcing)."""
     def format_dataset(eng, fra):
         eng = eng_vectorizer(eng)
         fra = fra_vectorizer(fra)
@@ -115,7 +115,7 @@ def crear_datasets(train_pairs, val_pairs, eng_vectorizer, fra_vectorizer, batch
 
 
 def traducir(sentence: str, model, eng_vectorizer, fra_vectorizer, lookup: list[str], seq_len: int) -> str:
-    """Función translate(sentence) de a11.py."""
+    """Decodificación autorregresiva codiciosa (greedy) paso a paso hasta emitir '[end]' o alcanzar seq_len."""
     enc_tokens = eng_vectorizer([sentence])
     output_sentence = ["[start]"]
     for i in range(seq_len):
@@ -130,7 +130,7 @@ def traducir(sentence: str, model, eng_vectorizer, fra_vectorizer, lookup: list[
 
 
 class SeguimientoValidacionCallback(tf.keras.callbacks.Callback):
-    """Guarda historial por época, mejor modelo y traducciones de validación periódicas (Punto 7)."""
+    """Guarda historial por época, mejor modelo según pérdida de validación y traducciones de seguimiento periódicas."""
 
     def __init__(self, dir_salida: Path, epocas_totales: int, frecuencia: int, muestras_val, eng_v, fra_v, seq_len: int, hist_prev, evol_prev):
         super().__init__()
